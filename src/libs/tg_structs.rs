@@ -80,6 +80,33 @@ pub struct PeerDataRequest {
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
+pub struct MessagesSliceRequest {
+    #[schemars(
+        description = "How to resolve the Telegram peer. Must be either 'id' or 'username'."
+    )]
+    pub peer_kind: String,
+
+    #[schemars(
+        description = "Telegram username, with or without leading @. Required when peer_kind is 'username'."
+    )]
+    pub peer_username: Option<String>,
+
+    #[schemars(description = "Telegram peer id. Required when peer_kind is 'id'.")]
+    pub peer_id: Option<i64>,
+
+    #[schemars(
+        description = "Zero-based inclusive position of the first message to return, counted from the oldest message in the conversation. Use 0 to start from the beginning."
+    )]
+    pub start_pos: usize,
+
+    #[schemars(
+        description = "Zero-based exclusive end position of the message slice, counted from the oldest message in the conversation. The message at this position is not included. Must be greater than or equal to start_pos."
+    )]
+    pub end_pos: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
 pub struct GetPostCommentsRequest {
     #[schemars(
         description = "How to resolve the Telegram peer. Must be either 'id' or 'username'."
@@ -103,7 +130,7 @@ pub struct GetPostCommentsRequest {
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
-pub struct GetSearchMessagesRequest {
+pub struct SearchMessagesRequest {
     #[schemars(
         description = "How to resolve the Telegram peer. Must be either 'id' or 'username'."
     )]

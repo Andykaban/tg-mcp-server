@@ -1,7 +1,7 @@
 use crate::libs::tg_client::TgClient;
 use crate::libs::tg_structs::{
-    GetPeerRequest, GetPostCommentsRequest, GetSearchMessagesRequest, PeerDataRequest,
-    SearchPeerRequest, SendMessageRequest, SendPostComment,
+    GetPeerRequest, GetPostCommentsRequest, MessagesSliceRequest, PeerDataRequest,
+    SearchMessagesRequest, SearchPeerRequest, SendMessageRequest, SendPostComment,
 };
 use rmcp::transport::streamable_http_server::{
     StreamableHttpServerConfig, StreamableHttpService, session::local::LocalSessionManager,
@@ -9,7 +9,7 @@ use rmcp::transport::streamable_http_server::{
 use rmcp::{
     ErrorData as McpError, ServerHandler, ServiceExt,
     handler::server::{tool::ToolRouter, wrapper::Parameters},
-    model::{CallToolResult, ContentBlock, ServerCapabilities, ServerInfo},
+    model::{CallToolResult, ContentBlock, ServerCapabilities, ServerConfig},
     tool, tool_handler, tool_router,
     transport::stdio,
 };
@@ -153,7 +153,7 @@ impl TelegramMcpServer {
     )]
     async fn search_text_messages_count(
         &self,
-        Parameters(req): Parameters<GetSearchMessagesRequest>,
+        Parameters(req): Parameters<SearchMessagesRequest>,
     ) -> Result<CallToolResult, McpError> {
         let total_search_count = self
             .client
@@ -191,11 +191,38 @@ impl TelegramMcpServer {
     }
 
     #[tool(
+        description = "Returns text messages from the specified zero-based, half-open range [start, end), counted from the beginning of the Telegram conversation. For example, start=0 and end=5 returns the first five messages. Retrieving messages may take a long time for large conversations or ranges located far from the beginning, because the conversation history may need to be iterated to reach the requested positions."
+    )]
+    async fn get_text_messages_in_range(
+        &self,
+        Parameters(req): Parameters<MessagesSliceRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        let messages_slice = self
+            .client
+            .get_messages_slice(
+                req.peer_kind,
+                req.peer_username,
+                req.peer_id,
+                req.start_pos,
+                req.end_pos,
+            )
+            .await;
+        match messages_slice {
+            Ok(t) => Ok(CallToolResult::success(vec![ContentBlock::text(
+                json!({"text_messages_slice": t}).to_string(),
+            )])),
+            Err(e) => Ok(CallToolResult::error(vec![ContentBlock::text(
+                e.to_string(),
+            )])),
+        }
+    }
+
+    #[tool(
         description = "Searches text messages in the specified Telegram peer and returns only messages that satisfy the provided query expression."
     )]
     async fn search_text_messages(
         &self,
-        Parameters(req): Parameters<GetSearchMessagesRequest>,
+        Parameters(req): Parameters<SearchMessagesRequest>,
     ) -> Result<CallToolResult, McpError> {
         let search_messages = self
             .client
@@ -322,8 +349,8 @@ impl TelegramMcpServer {
 
 #[tool_handler]
 impl ServerHandler for TelegramMcpServer {
-    fn get_info(&self) -> ServerInfo {
-        let mut info = ServerInfo::default();
+    fn get_info(&self) -> ServerConfig {
+        let mut info = ServerConfig::default();
         info.capabilities = ServerCapabilities::builder().enable_tools().build();
         info.server_info.name = env!("CARGO_PKG_NAME").to_string();
         info.server_info.version = env!("CARGO_PKG_VERSION").to_string();

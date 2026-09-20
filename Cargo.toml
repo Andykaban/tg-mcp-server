@@ -1,6 +1,6 @@
 [package]
 name = "tg-mcp-server"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 
 [dependencies]
@@ -13,9 +13,9 @@ tokio-util = "0.7.19"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
 schemars = "1.2.2"
-clap = { version = "4.6.6", features = ["derive"] }
-rand = "0.10.2"
-rmcp = { version = "3.2.0", features = [
+clap = { version = "4.6.7", features = ["derive"] }
+rand = "0.10.3"
+rmcp = { version = "3.4.0", features = [
     "server",
     "macros",
     "client",

@@ -14,6 +14,7 @@ use rand;
 use std::io::{self, Write};
 use std::sync::Arc;
 use tokio::sync::Mutex;
+use tracing::info;
 
 pub struct TgClient {
     client: Mutex<Client>,
@@ -294,6 +295,63 @@ impl TgClient {
             cnt += 1;
             if cnt >= limit {
                 break;
+            }
+        }
+        result.reverse();
+        Ok(result)
+    }
+
+    pub async fn get_messages_slice(
+        &self,
+        kind: String,
+        username: Option<String>,
+        id: Option<i64>,
+        start_pos: usize,
+        end_pos: usize,
+    ) -> Result<Vec<TgMessageOutputItem>> {
+        let mut result: Vec<TgMessageOutputItem> = Vec::new();
+        let peer = self.get_peer(kind, username, id).await?;
+        let peer_ref = peer
+            .to_ref()
+            .await
+            .context("failed to resolve input peer reference")?;
+        let mut messages = {
+            let client = self.client.lock().await;
+            client.iter_messages(peer_ref)
+        };
+        let total = messages.total().await?;
+        if start_pos > end_pos || end_pos > total {
+            return Err(anyhow::anyhow!(
+                "Expected 0 <= start_pos <= end_pos <= total"
+            ));
+        }
+        let to_skip_pos = total - end_pos;
+        let save_count = end_pos - start_pos;
+        let mut skip_count = 0;
+        let mut messages_count = 0;
+        while result.len() < save_count {
+            let Some(msg) = messages.next().await? else {
+                break;
+            };
+            messages_count += 1;
+            if messages_count % 100 == 0 {
+                let delay = rand::random_range(1000..1400);
+                info!("Total {} / Skipped {} / Delay {}", total, skip_count, delay);
+                tokio::time::sleep(std::time::Duration::from_millis(delay)).await;
+            }
+            if skip_count < to_skip_pos {
+                skip_count += 1;
+                continue;
+            }
+            match msg.sender() {
+                Some(sender_peer) => {
+                    let m = self.to_message_struct(&msg, sender_peer).await?;
+                    result.push(m);
+                }
+                None => {
+                    let m = self.to_message_struct(&msg, &peer).await?;
+                    result.push(m);
+                }
             }
         }
         result.reverse();
