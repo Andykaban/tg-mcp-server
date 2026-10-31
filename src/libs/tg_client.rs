@@ -335,9 +335,12 @@ impl TgClient {
             };
             messages_count += 1;
             if messages_count % 100 == 0 {
-                let delay = rand::random_range(1000..1400);
-                info!("Total {} / Skipped {} / Delay {}", total, skip_count, delay);
-                tokio::time::sleep(std::time::Duration::from_millis(delay)).await;
+                let jitter = rand::random_range(1000..1400);
+                info!(
+                    "Total {} / Skipped {} / Delay {}",
+                    total, skip_count, jitter
+                );
+                tokio::time::sleep(std::time::Duration::from_millis(jitter)).await;
             }
             if skip_count < to_skip_pos {
                 skip_count += 1;
@@ -354,6 +357,7 @@ impl TgClient {
                 }
             }
         }
+        info!("Messages collected!");
         result.reverse();
         Ok(result)
     }

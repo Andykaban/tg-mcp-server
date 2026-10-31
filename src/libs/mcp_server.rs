@@ -15,6 +15,7 @@ use rmcp::{
 };
 use serde_json::json;
 use std::sync::Arc;
+use std::time::Duration;
 
 #[derive(Clone)]
 pub struct TelegramMcpServer {
@@ -364,12 +365,14 @@ impl ServerHandler for TelegramMcpServer {
 pub async fn start_mcp_server_http(t_client: TgClient, bind_address: String) -> anyhow::Result<()> {
     let tg = Arc::new(t_client);
     let ct = tokio_util::sync::CancellationToken::new();
+    let mut session = LocalSessionManager::default();
+    session.session_config.keep_alive = Some(Duration::from_secs(30 * 60));
     let service = StreamableHttpService::new(
         {
             let tg = Arc::clone(&tg);
             move || Ok(TelegramMcpServer::new(Arc::clone(&tg)))
         },
-        LocalSessionManager::default().into(),
+        session.into(),
         StreamableHttpServerConfig::default().with_cancellation_token(ct.child_token()),
     );
     let router = axum::Router::new().nest_service("/mcp", service);
