@@ -4,7 +4,7 @@ version = "0.1.1"
 edition = "2024"
 
 [dependencies]
-anyhow = "1.0.104"
+anyhow = "1.0.105"
 grammers-client = "0.9.0"
 grammers-session = "0.9.0"
 grammers-tl-types = "0.9.0"
@@ -13,9 +13,9 @@ tokio-util = "0.7.20"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 schemars = "1.2.3"
-clap = { version = "4.6.7", features = ["derive"] }
-rand = "0.10.3"
-rmcp = { version = "3.10.0", features = [
+clap = { version = "4.6.10", features = ["derive"] }
+rand = "0.10.4"
+rmcp = { version = "3.12.0", features = [
     "server",
     "macros",
     "client",
